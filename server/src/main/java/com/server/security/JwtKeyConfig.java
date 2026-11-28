@@ -71,7 +71,7 @@ public class JwtKeyConfig {
         Path file = Path.of(path);
         if (!Files.isReadable(file)) {
             throw new IllegalStateException("JWT anahtar dosyası okunamadı: " + file.toAbsolutePath()
-                    + " (anahtar üretimi için server/README.md)");
+                    + " (yerelde çalışma dizini server/ olmalı; anahtar üretimi için server/README.md)");
         }
         try (InputStream in = Files.newInputStream(file)) {
             return converter.convert(in);

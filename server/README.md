@@ -70,7 +70,9 @@ varsayılanları (H2, bilinen admin şifresi, Swagger, dev-login, güvensiz cook
 Windows PowerShell'de: `.\mvnw.cmd spring-boot:run`
 
 IDE'den main class doğrudan çalıştırılır; çalışma dizini `server/` olmalıdır (`.env`, `keys/` ve `data/` bu dizine
-göre aranır).
+göre aranır). Repo kökünde açılan IntelliJ için bu ayar hazırdır: run listesindeki **Server** (`.run/Server.run.xml`).
+Kendi oluşturduğunuz bir run ayarında "Working directory" verilmezse proje kökü kullanılır ve server
+`keys/public.pem` bulunamadı diye açılmaz.
 
 | | Profilsiz (yerel) |
 |---|---|

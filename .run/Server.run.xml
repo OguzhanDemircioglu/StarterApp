@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <!-- Çalışma dizini server/: .env, keys/ ve H2'nin data/ klasörü bu dizine göre aranır. Profil verilmez (yerel ayarlar). -->
+  <configuration default="false" name="Server" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <module name="server" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.server.ServerApplication" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/server" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
