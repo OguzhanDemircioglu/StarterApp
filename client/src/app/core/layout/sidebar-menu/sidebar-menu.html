@@ -1,6 +1,20 @@
 <ul nz-menu nzTheme="dark" nzMode="inline" [nzInlineCollapsed]="collapsed()">
   <ng-container *ngTemplateOutlet="menuItems; context: { $implicit: menus() }" />
 
+  <!-- Görünüm denemesi: sayfa değil, seçilen tasarımı bütün uygulamaya uygular (AppStyle). -->
+  <li nz-submenu [nzTitle]="'menu_styles' | translate" nzIcon="bg-colors">
+    <ul>
+      @for (style of styles; track style.id) {
+        <li nz-menu-item [nzSelected]="appStyle.current() === style.id" (click)="appStyle.current.set(style.id)">
+          <span>{{ style.titleKey | translate }}</span>
+          @if (appStyle.current() === style.id) {
+            <nz-icon class="style-check" nzType="check" />
+          }
+        </li>
+      }
+    </ul>
+  </li>
+
   <!--
     Şablon nz-menu'nün İÇİNDE tanımlı olmalı: Angular bağımlılıkları şablonun tanımlandığı yerden çözer ve
     menü öğeleri nz-menu'nün sağladığı MenuService'e ihtiyaç duyar.

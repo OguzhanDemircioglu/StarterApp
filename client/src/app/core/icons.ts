@@ -1,4 +1,6 @@
 import {
+  BgColorsOutline,
+  CheckOutline,
   DeleteOutline,
   EditOutline,
   HomeOutline,
@@ -30,6 +32,8 @@ export const APP_ICONS = [
   SafetyCertificateOutline,
   TeamOutline,
   // Arayüz ikonları
+  BgColorsOutline,
+  CheckOutline,
   DeleteOutline,
   EditOutline,
   KeyOutline,

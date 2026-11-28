@@ -53,6 +53,9 @@
   "menu_categories": "Kategoriler",
   "menu_administration": "Yönetim",
   "menu_users": "Kullanıcılar",
+  "menu_styles": "Stiller",
+  "style_default": "Varsayılan",
+  "style_acid_blur": "Acid Blur",
 
   "app_name": "StarterApp",
   "common_network_error": "Sunucuya ulaşılamıyor. Bağlantınızı kontrol edin.",

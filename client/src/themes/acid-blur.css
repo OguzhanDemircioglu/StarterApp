@@ -1,0 +1,445 @@
+/*
+ * Acid Blur: neredeyse siyah zemin, arkada bulanık asit yeşili / mor / pembe ışık lekeleri, üstte buzlu cam paneller.
+ * Vurgu rengi asit yeşili (#c8ff1a), metin üstünde siyah yazılır. Her şey <html class="style-acid-blur"> altındadır
+ * (AppStyle); bileşenlerin kendi CSS'ine dokunulmaz. Seçiciler bileşen stillerini (class + _ngcontent) ezebilsin diye
+ * html.style-acid-blur ile başlar.
+ */
+html.style-acid-blur {
+  --acid: #c8ff1a;
+  --acid-soft: rgba(200, 255, 26, 0.16);
+  --violet: #7b3bff;
+  --magenta: #ff2fd0;
+  --cyan: #00e5ff;
+  --bg: #07070b;
+  --glass: rgba(255, 255, 255, 0.055);
+  --glass-strong: rgba(18, 18, 26, 0.72);
+  --stroke: rgba(255, 255, 255, 0.11);
+  --text: #eef3e6;
+  --text-dim: rgba(238, 243, 230, 0.6);
+  --blur: blur(22px) saturate(160%);
+
+  color-scheme: dark;
+}
+
+html.style-acid-blur body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Space Grotesk', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+}
+
+/* Arka plandaki ışık lekeleri ve film greni: sayfa kaydırılsa da yerinde kalır. */
+html.style-acid-blur body::before,
+html.style-acid-blur body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+html.style-acid-blur body::before {
+  background:
+    radial-gradient(38vw 38vw at 12% 18%, rgba(200, 255, 26, 0.55), transparent 62%),
+    radial-gradient(42vw 42vw at 88% 12%, rgba(123, 59, 255, 0.6), transparent 60%),
+    radial-gradient(36vw 36vw at 72% 92%, rgba(255, 47, 208, 0.42), transparent 62%),
+    radial-gradient(30vw 30vw at 22% 88%, rgba(0, 229, 255, 0.28), transparent 60%);
+  filter: blur(60px);
+  animation: acid-drift 26s ease-in-out infinite alternate;
+}
+
+html.style-acid-blur body::after {
+  opacity: 0.08;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+@keyframes acid-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-3vw, 2vh, 0) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.style-acid-blur body::before {
+    animation: none;
+  }
+}
+
+html.style-acid-blur app-root {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+
+html.style-acid-blur ::selection {
+  background: var(--acid);
+  color: #000;
+}
+
+/* ---- Kabuk: menü, üst bar, içerik ---- */
+html.style-acid-blur .ant-layout {
+  background: transparent;
+}
+
+html.style-acid-blur .ant-layout-sider,
+html.style-acid-blur .ant-menu-dark,
+html.style-acid-blur .ant-menu-dark .ant-menu-sub {
+  background: transparent;
+}
+
+html.style-acid-blur .ant-layout-sider {
+  background: rgba(10, 10, 16, 0.55);
+  backdrop-filter: var(--blur);
+  border-right: 1px solid var(--stroke);
+}
+
+html.style-acid-blur .shell .brand {
+  color: var(--acid);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(200, 255, 26, 0.55);
+}
+
+html.style-acid-blur .ant-menu-dark .ant-menu-item,
+html.style-acid-blur .ant-menu-dark .ant-menu-submenu-title {
+  color: var(--text-dim);
+  border-radius: 10px;
+  margin-inline: 8px;
+  width: calc(100% - 16px);
+}
+
+html.style-acid-blur .ant-menu-dark .ant-menu-item:hover,
+html.style-acid-blur .ant-menu-dark .ant-menu-submenu-title:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* NG-ZORRO'nun ".ant-menu-dark.ant-menu-dark:not(.ant-menu-horizontal) .ant-menu-item-selected" seçicisini ezer. */
+html.style-acid-blur .ant-menu.ant-menu-dark:not(.ant-menu-horizontal) .ant-menu-item-selected {
+  background: var(--acid);
+  color: #000;
+  box-shadow: 0 0 24px rgba(200, 255, 26, 0.45);
+}
+
+html.style-acid-blur .ant-menu-dark .ant-menu-item-selected .anticon,
+html.style-acid-blur .ant-menu-dark .ant-menu-item-selected a {
+  color: #000;
+}
+
+html.style-acid-blur .ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  color: var(--acid);
+}
+
+html.style-acid-blur .ant-layout-header {
+  background: rgba(10, 10, 16, 0.45);
+  backdrop-filter: var(--blur);
+  border-bottom: 1px solid var(--stroke);
+  box-shadow: none;
+}
+
+/* ---- Metin ---- */
+html.style-acid-blur h1,
+html.style-acid-blur h2,
+html.style-acid-blur h3,
+html.style-acid-blur h4,
+html.style-acid-blur .ant-typography {
+  color: var(--text);
+}
+
+html.style-acid-blur .page-title {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(90deg, var(--acid), #f4ffd6 45%, var(--magenta));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.style-acid-blur a {
+  color: var(--acid);
+}
+
+html.style-acid-blur .ant-breadcrumb,
+html.style-acid-blur .ant-breadcrumb a,
+html.style-acid-blur .ant-breadcrumb-separator {
+  color: var(--text-dim);
+}
+
+html.style-acid-blur .ant-breadcrumb nz-breadcrumb-item:last-child,
+html.style-acid-blur .ant-breadcrumb nz-breadcrumb-item:last-child .ant-breadcrumb-link {
+  color: var(--text);
+}
+
+html.style-acid-blur .story,
+html.style-acid-blur .chart-note,
+html.style-acid-blur .kpi-label {
+  color: var(--text-dim);
+}
+
+html.style-acid-blur .kpi-delta.good {
+  color: var(--acid);
+}
+
+html.style-acid-blur .kpi-delta.bad {
+  color: #ff5d8f;
+}
+
+/* ---- Cam paneller ---- */
+html.style-acid-blur .ant-card,
+html.style-acid-blur .kpi,
+html.style-acid-blur .ant-table-wrapper .ant-table,
+html.style-acid-blur .ant-list,
+html.style-acid-blur .ant-descriptions {
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--stroke);
+  border-radius: 18px;
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 50px -30px rgba(0, 0, 0, 0.9);
+}
+
+html.style-acid-blur .ant-card-head {
+  border-bottom-color: var(--stroke);
+  color: var(--text);
+}
+
+html.style-acid-blur .ant-card-head-title {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+html.style-acid-blur .kpi-value {
+  letter-spacing: -0.02em;
+}
+
+/* ---- Tablo ---- */
+html.style-acid-blur .ant-table-wrapper .ant-table {
+  overflow: hidden;
+}
+
+html.style-acid-blur .ant-table-thead > tr > th {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--stroke);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+html.style-acid-blur .ant-table-thead > tr > th::before {
+  display: none;
+}
+
+html.style-acid-blur .ant-table-tbody > tr > td {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+html.style-acid-blur .ant-table-tbody > tr.ant-table-row:hover > td,
+html.style-acid-blur .ant-table-tbody > tr > td.ant-table-cell-row-hover {
+  background: var(--acid-soft);
+}
+
+html.style-acid-blur .ant-table-placeholder,
+html.style-acid-blur .ant-table-placeholder:hover > td {
+  background: transparent;
+}
+
+html.style-acid-blur .ant-empty-description {
+  color: var(--text-dim);
+}
+
+/* ---- Düğmeler ---- */
+html.style-acid-blur .ant-btn {
+  border-radius: 999px;
+  border-color: var(--stroke);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+html.style-acid-blur .ant-btn:hover {
+  border-color: var(--acid);
+  color: var(--acid);
+}
+
+html.style-acid-blur .ant-btn-text,
+html.style-acid-blur .ant-btn-link {
+  background: transparent;
+  border-color: transparent;
+}
+
+html.style-acid-blur .ant-btn-text:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+html.style-acid-blur .ant-btn-primary {
+  background: var(--acid);
+  border-color: var(--acid);
+  color: #000;
+  font-weight: 600;
+  box-shadow: 0 0 22px rgba(200, 255, 26, 0.4);
+}
+
+html.style-acid-blur .ant-btn-primary:hover {
+  background: #dcff66;
+  border-color: #dcff66;
+  color: #000;
+}
+
+html.style-acid-blur .ant-btn-dangerous {
+  color: #ff5d8f;
+  border-color: rgba(255, 93, 143, 0.5);
+}
+
+/* ---- Form alanları ---- */
+html.style-acid-blur .ant-input,
+html.style-acid-blur .ant-input-affix-wrapper,
+html.style-acid-blur .ant-input-number,
+html.style-acid-blur .ant-select:not(.ant-select-customize-input) .ant-select-selector,
+html.style-acid-blur .ant-picker {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--stroke);
+  color: var(--text);
+  border-radius: 12px;
+}
+
+html.style-acid-blur .ant-input-affix-wrapper > input.ant-input {
+  background: transparent;
+}
+
+html.style-acid-blur .ant-input::placeholder,
+html.style-acid-blur .ant-select-selection-placeholder {
+  color: rgba(238, 243, 230, 0.35);
+}
+
+html.style-acid-blur .ant-input:focus,
+html.style-acid-blur .ant-input-affix-wrapper-focused,
+html.style-acid-blur .ant-select-focused .ant-select-selector {
+  border-color: var(--acid) !important;
+  box-shadow: 0 0 0 3px rgba(200, 255, 26, 0.18) !important;
+}
+
+html.style-acid-blur .ant-form-item-label > label,
+html.style-acid-blur .ant-checkbox-wrapper,
+html.style-acid-blur .ant-radio-wrapper {
+  color: var(--text);
+}
+
+html.style-acid-blur .anticon {
+  color: inherit;
+}
+
+/* ---- Sekmeler, etiketler, sayfalama ---- */
+html.style-acid-blur .ant-tabs,
+html.style-acid-blur .ant-tabs-tab,
+html.style-acid-blur .ant-tabs-tab-btn,
+html.style-acid-blur .ant-tabs-nav-more {
+  color: var(--text-dim);
+}
+
+html.style-acid-blur .ant-tabs-top > .ant-tabs-nav::before {
+  border-bottom-color: var(--stroke);
+}
+
+html.style-acid-blur .ant-tabs-tab:hover,
+html.style-acid-blur .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--acid);
+}
+
+html.style-acid-blur .ant-tabs-ink-bar {
+  background: var(--acid);
+  box-shadow: 0 0 12px var(--acid);
+}
+
+html.style-acid-blur .ant-tag {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--stroke);
+  color: var(--text);
+  border-radius: 999px;
+}
+
+html.style-acid-blur .ant-pagination,
+html.style-acid-blur .ant-pagination-item a {
+  color: var(--text-dim);
+}
+
+html.style-acid-blur .ant-pagination-item {
+  background: transparent;
+  border-color: var(--stroke);
+}
+
+html.style-acid-blur .ant-pagination-item-active {
+  background: var(--acid);
+  border-color: var(--acid);
+}
+
+html.style-acid-blur .ant-pagination-item-active a {
+  color: #000;
+}
+
+html.style-acid-blur .ant-pagination-prev .ant-pagination-item-link,
+html.style-acid-blur .ant-pagination-next .ant-pagination-item-link {
+  background: transparent;
+  border-color: var(--stroke);
+  color: var(--text-dim);
+}
+
+/* ---- Açılır katmanlar: dropdown, select listesi, modal, drawer, tooltip ---- */
+html.style-acid-blur .ant-dropdown-menu,
+html.style-acid-blur .ant-select-dropdown,
+html.style-acid-blur .ant-menu-submenu-popup > .ant-menu,
+html.style-acid-blur .ant-popover-inner,
+html.style-acid-blur .ant-modal-content,
+html.style-acid-blur .ant-modal-header,
+html.style-acid-blur .ant-drawer-content {
+  background: var(--glass-strong);
+  backdrop-filter: var(--blur);
+  color: var(--text);
+}
+
+html.style-acid-blur .ant-dropdown-menu,
+html.style-acid-blur .ant-select-dropdown,
+html.style-acid-blur .ant-modal-content {
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+}
+
+html.style-acid-blur .ant-dropdown-menu-item,
+html.style-acid-blur .ant-select-item,
+html.style-acid-blur .ant-modal-title,
+html.style-acid-blur .ant-modal-close,
+html.style-acid-blur .ant-drawer-title {
+  color: var(--text);
+}
+
+html.style-acid-blur .ant-dropdown-menu-item:hover,
+html.style-acid-blur .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html.style-acid-blur .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background: var(--acid-soft);
+  color: var(--acid);
+}
+
+html.style-acid-blur .ant-modal-mask {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+html.style-acid-blur .ant-spin-container::after {
+  background: transparent;
+}
+
+/* Stiller menüsünde seçili stilin işareti */
+.style-check {
+  margin-left: 8px;
+}

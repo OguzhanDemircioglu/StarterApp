@@ -8,11 +8,13 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { filter, map, startWith } from 'rxjs';
 import { sessionFeature } from '../../auth/session.state';
+import { APP_STYLES, AppStyle } from '../app-style';
 
 /**
  * Menü ağacı backend'den (SessionInfo.menus) gelir; burada sadece çizilir.
  * Rolün göremediği menüleri backend zaten süzmüş olarak gönderir. Alt menüsü olan düğümler grup olur,
  * olmayanlar sayfa bağlantısıdır. Ağaç derinliği sınırsızdır (şablon kendini çağırır).
+ * Sondaki "Stiller" grubu backend'den gelmez: sayfa açmaz, görünümü değiştirir (AppStyle).
  */
 @Component({
   selector: 'app-sidebar-menu',
@@ -24,6 +26,8 @@ export class SidebarMenu {
 
   readonly collapsed = input(false);
   protected readonly menus = inject(Store).selectSignal(sessionFeature.selectMenus);
+  protected readonly appStyle = inject(AppStyle);
+  protected readonly styles = APP_STYLES;
 
   private readonly currentUrl = toSignal(
     this.router.events.pipe(

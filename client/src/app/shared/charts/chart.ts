@@ -1,8 +1,9 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import type { EChartsCoreOption } from 'echarts/core';
 import { NzEmptyModule } from 'ng-zorro-antd/empty';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
+import { AppStyle } from '../../core/layout/app-style';
 import { CHART_COLORS } from './chart-colors';
 import { formatNumber } from './chart-format';
 import { ECHARTS_LOCALE, echarts } from './echarts-setup';
@@ -19,9 +20,11 @@ function formattedAxis(axis: unknown): unknown {
 }
 
 /** Sayfanın verdiği ayarlara ortak görünümü ekler. */
-function withDefaults(options: EChartsCoreOption): EChartsCoreOption {
+function withDefaults(options: EChartsCoreOption, colors: readonly string[]): EChartsCoreOption {
   return {
-    color: CHART_COLORS,
+    color: [...colors],
+    // Koyu temada ECharts kendi zemin rengini basar; zemin sayfanın (kartın) olsun.
+    backgroundColor: 'transparent',
     ...options,
     // ECharts 6 göstergeyi alta koyar ve eksen etiketleriyle çakışır; varsayılanımız üsttür.
     ...(options['legend'] ? { legend: { top: 0, ...(options['legend'] as object) } } : {}),
@@ -60,7 +63,10 @@ function withDefaults(options: EChartsCoreOption): EChartsCoreOption {
       @if (empty() && !loading()) {
         <nz-empty class="chart-empty" [style.height]="height()" />
       } @else {
-        <div echarts [options]="mergedOptions()" [initOpts]="initOptions" [style.height]="height()"></div>
+        <!-- Tema sadece ilk çizimde okunur: stil değişince grafik yeniden oluşturulur. -->
+        @for (theme of [theme()]; track theme) {
+          <div echarts [theme]="theme" [options]="mergedOptions()" [initOpts]="initOptions" [style.height]="height()"></div>
+        }
       }
     </nz-spin>
   `,
@@ -80,10 +86,14 @@ export class Chart {
 
   protected readonly initOptions = { locale: ECHARTS_LOCALE };
 
+  private readonly appStyle = inject(AppStyle);
+  protected readonly theme = computed(() => (this.appStyle.isDark() ? 'dark' : ''));
+
   protected readonly mergedOptions = computed<EChartsCoreOption>(() => {
     const options = this.options();
+    const colors = this.appStyle.chartColors() ?? CHART_COLORS;
     // Zaman çizelgeli grafiklerde ayarlar baseOption içindedir; ECharts üst seviyedekileri yok sayar.
     const baseOption = options['baseOption'] as EChartsCoreOption | undefined;
-    return baseOption ? { ...options, baseOption: withDefaults(baseOption) } : withDefaults(options);
+    return baseOption ? { ...options, baseOption: withDefaults(baseOption, colors) } : withDefaults(options, colors);
   });
 }
