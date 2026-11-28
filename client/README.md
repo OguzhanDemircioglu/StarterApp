@@ -14,7 +14,7 @@ StarterApp'in Angular önyüzü. Bağlayıcı kurallar ve tasarım kararları:
 
 ## Çalıştırma
 
-Önce backend'i dev profiliyle başlatın (bkz. [server/README.md](../server/README.md)). Sonra:
+Önce backend'i profil vermeden başlatın (bkz. [server/README.md](../server/README.md)). Sonra:
 
 ```bash
 npm install
@@ -61,5 +61,5 @@ Repo kökünde: `docker compose --profile app up -d` → `http://localhost:4200`
 
 ## Yerel otomatik giriş
 
-`npm start` ile çalışırken login ekranı atlanır: server dev profilindeyse `ADMIN_EMAIL` kullanıcısıyla otomatik giriş yapılır.
+`npm start` ile çalışırken login ekranı atlanır: server profilsiz (yerel ayarlarla) çalışıyorsa `ADMIN_EMAIL` kullanıcısıyla otomatik giriş yapılır.
 Login ekranını görmek için adresi `/login` yapın. Docker ile çalışan uygulamada ve prod'da bu özellik yoktur.

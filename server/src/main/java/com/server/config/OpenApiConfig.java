@@ -8,7 +8,7 @@ import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Swagger UI (sadece dev): /swagger-ui.html. "Authorize" ile access token girilir.
+ * Swagger UI (prod profilinde kapalı): /swagger-ui.html. "Authorize" ile access token girilir.
  */
 @Configuration
 @OpenAPIDefinition(info = @Info(title = "StarterApp API", version = "v1"), security = @SecurityRequirement(name = "bearer"))

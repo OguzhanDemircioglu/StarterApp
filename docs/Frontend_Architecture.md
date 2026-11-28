@@ -342,7 +342,7 @@ Uygulamalarda çok sayıda grafik kullanılacak. Bu yüzden grafikler için tek 
 ## 15. Geliştirme ortamı
 
 - `npm start` (`ng serve`) `proxy.conf.json` ile çalışır; `/api` istekleri `http://localhost:8080`'e gider.
-- Backend dev profilinde çalışırken frontend `http://localhost:4200` adresinden açılır.
+- Backend profilsiz (yerel ayarlarla) çalışırken frontend `http://localhost:4200` adresinden açılır.
 - Testler: `npx ng test --watch=false` (Vitest).
 
 ---

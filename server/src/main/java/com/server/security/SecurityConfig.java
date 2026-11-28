@@ -47,7 +47,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_PATHS.toArray(String[]::new)).permitAll()
                         .requestMatchers("/actuator/health/**", "/error").permitAll()
-                        // Swagger yalnızca dev profilinde açıktır (springdoc ayarı); prod'da bu yollar 404 döner.
+                        // Swagger prod profilinde kapalıdır (springdoc ayarı); prod'da bu yollar 404 döner.
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // Oturum, şifre değiştirme vb.: her rol.
                         .requestMatchers("/api/auth/**").authenticated()

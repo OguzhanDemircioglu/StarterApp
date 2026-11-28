@@ -15,7 +15,7 @@ RUN apt-get update \
     && useradd --system --gid app --no-create-home app
 WORKDIR /app
 COPY --from=build /build/target/server-*.jar app.jar
-# Dev profili DB_URL'siz çalıştırılırsa H2 dosyaları burada durur (kök compose PostgreSQL verdiği için kullanılmaz).
+# Profilsiz ve DB_URL'siz çalıştırılırsa H2 dosyaları burada durur (kök compose PostgreSQL verdiği için kullanılmaz).
 RUN mkdir data && chown app:app data
 USER app
 

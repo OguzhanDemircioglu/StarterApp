@@ -27,12 +27,13 @@ dosyaların okunabilir olması gerekir: `chmod 644 keys/*.pem`.
 
 ### 2. Veritabanı ve `.env`
 
-Dev profili kurulum gerektirmeyen **H2** ile açılır: veri `server/data/` klasöründe durur (git'e girmez) ve yeniden
+Profil verilmeden çalıştırınca server kurulum gerektirmeyen **H2** ile açılır: veri `server/data/` klasöründe durur (git'e girmez) ve yeniden
 başlatmalarda korunur. Veritabanını sıfırlamak için server kapalıyken bu klasör silinir. Gömülü H2 dosyasını aynı anda tek
 süreç açabilir; ikinci bir server ya da harici bir DB aracı, ilk süreç kapanana kadar bağlanamaz.
 
-Ayarlar `server/.env` dosyasına yazılır. Bu dosya git'e girmez ve **sadece dev profilinde** okunur; testler ve prod onu
-hiçbir zaman kullanmaz. Ortam değişkenleri her zaman `.env`'den önceliklidir. Yerelde PostgreSQL kullanmak için üç
+Ayarlar `server/.env` dosyasına yazılır. Bu dosya git'e girmez; çalışma dizininde (`server/`) varsa okunur. Ortam değişkenleri her
+zaman `.env`'den önceliklidir. Testler veritabanı, JWT anahtarı ve admin bilgisini kendileri verir; `.env`'deki bu
+değerler testlere geçmez. Yerelde PostgreSQL kullanmak için üç
 `DB_` satırı daha yazılır; yazılmazsa H2 kullanılır:
 
 ```properties
@@ -45,7 +46,7 @@ ADMIN_PASSWORD=...
 ```
 
 - `DB_SCHEMA` küçük harf olmalıdır. Uygulamanın bütün tabloları bu şemada durur; şema yoksa ilk açılışta oluşturulur.
-  Başka projelerle paylaşılan bir veritabanında diğer şemalara (ör. `public`) dokunulmaz. Dev profilinde varsayılanı
+  Başka projelerle paylaşılan bir veritabanında diğer şemalara (ör. `public`) dokunulmaz. Profilsiz çalıştırmada varsayılanı
   `starterapp`'tir; prod'da **zorunludur**.
 - Aynı `.env`'yi `docker compose --profile app` da kullanır (server container'ına `env_file` ile verilir), ama
   veritabanı ayarlarını değil: Docker'daki server her zaman compose'daki PostgreSQL 18'e bağlanır (`pgdata` volume'ü).
@@ -55,26 +56,23 @@ ADMIN_PASSWORD=...
   kullandığı veritabanının aynısıdır.
 
 Tablolar ilk açılışta Hibernate tarafından (`ddl-auto=update`), başlangıç verileri migration class'larıyla oluşturulur.
-`ADMIN_EMAIL`/`ADMIN_PASSWORD` verilmezse dev profilinde `admin@starterapp.local` / `Admin12345` kullanılır.
+`ADMIN_EMAIL`/`ADMIN_PASSWORD` verilmezse profilsiz çalıştırmada `admin@starterapp.local` / `Admin12345` kullanılır.
 
 ### 3. Çalıştırma
 
-Profil bilerek varsayılan verilmez; `dev` ya da `prod` açıkça seçilmelidir.
+Yerel geliştirme için profil verilmez. Prod'da `SPRING_PROFILES_ACTIVE=prod` verilir; `prod` profili yereldeki bütün
+varsayılanları (H2, bilinen admin şifresi, Swagger, dev-login, güvensiz cookie) kapatır ve eksik değişkenle açılmaz.
 
 ```bash
-./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+./mvnw spring-boot:run
 ```
 
-Windows PowerShell'de parametre tırnak içinde yazılmalıdır (yoksa PowerShell onu noktadan böler):
+Windows PowerShell'de: `.\mvnw.cmd spring-boot:run`
 
-```powershell
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
-```
+IDE'den main class doğrudan çalıştırılır; çalışma dizini `server/` olmalıdır (`.env`, `keys/` ve `data/` bu dizine
+göre aranır).
 
-IDE'den çalıştırırken environment variable olarak `SPRING_PROFILES_ACTIVE=dev` verin ve çalışma dizinini `server/`
-yapın (`.env` ve `keys/` bu dizine göre aranır).
-
-| | dev profili |
+| | Profilsiz (yerel) |
 |---|---|
 | API | http://localhost:8080 |
 | Swagger UI | http://localhost:8080/swagger-ui.html |

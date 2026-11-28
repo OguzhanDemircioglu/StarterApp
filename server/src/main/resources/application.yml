@@ -1,22 +1,29 @@
-# Ortak ayarlar. Profil bilerek varsayılan verilmez: SPRING_PROFILES_ACTIVE (dev | prod) açıkça seçilmelidir.
+# Profilsiz çalıştırma = yerel geliştirme: kurulum gerektirmeyen H2, bilinen admin şifresi, Swagger ve dev-login açık.
+# Prod'da SPRING_PROFILES_ACTIVE=prod verilir; application-prod.yml bu dosyadaki yerel varsayılanların hepsini ezer.
 spring:
   application:
     name: server
+  config:
+    # Varsa server/.env okunur (git'e girmez). Ortam değişkenleri her zaman .env'den önceliklidir.
+    import: optional:file:.env[.properties]
   datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    # Varsayılan: kurulum gerektirmeyen, dosyada kalıcı H2 (server/data/, git'e girmez).
+    # MODE=PostgreSQL prod ile aynı SQL'in çalışması içindir. PostgreSQL'e bağlanmak için .env'de DB_URL verilir.
+    url: ${DB_URL:jdbc:h2:file:./data/starterapp;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_ON_EXIT=FALSE;INIT=CREATE SCHEMA IF NOT EXISTS ${DB_SCHEMA:starterapp}}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
     hikari:
       # Bağlantının search_path'i: JdbcTemplate/native SQL'ler (migration'lar dahil) bu şemada çalışır.
-      schema: ${DB_SCHEMA}
+      schema: ${DB_SCHEMA:starterapp}
   jpa:
     open-in-view: false
+    show-sql: true
     hibernate:
       ddl-auto: update
     properties:
       # Hibernate sadece bu şemadaki tablolara bakar ve onları günceller; şema yoksa oluşturur.
       # DB_SCHEMA küçük harf olmalıdır (PostgreSQL tırnaksız adları küçük harfe çevirir).
-      hibernate.default_schema: ${DB_SCHEMA}
+      hibernate.default_schema: ${DB_SCHEMA:starterapp}
       hibernate.hbm2ddl.create_namespaces: true
       # Varsayılan davranış unique constraint'leri her açılışta silip yeniden oluşturur; bunun yerine sadece eksikse oluştur.
       hibernate.schema_update.unique_constraint_strategy: RECREATE_QUIETLY
@@ -36,25 +43,33 @@ management:
       probes:
         enabled: true
 
+logging:
+  pattern:
+    # Her satıra isteğin traceId'si (TraceIdFilter → MDC) yazılır; istek dışındaki satırlarda boş kalır.
+    correlation: "%correlationId{traceId(16)}"
+
 springdoc:
   api-docs:
-    enabled: false
+    enabled: true
   swagger-ui:
-    enabled: false
+    enabled: true
 
 app:
+  dev-login:
+    # Yerelde login ekranını atlar (DevLoginController). Compose ve prod bunu kapatır.
+    enabled: ${DEV_LOGIN_ENABLED:true}
   jwt:
     issuer: starterapp
     access-token-ttl: 15m
-    key-id: ${JWT_KEY_ID}
-    private-key-path: ${JWT_PRIVATE_KEY_PATH}
-    public-key-path: ${JWT_PUBLIC_KEY_PATH}
+    key-id: ${JWT_KEY_ID:dev-key}
+    private-key-path: ${JWT_PRIVATE_KEY_PATH:keys/private.pem}
+    public-key-path: ${JWT_PUBLIC_KEY_PATH:keys/public.pem}
     previous-key-id: ${JWT_PREVIOUS_KEY_ID:}
     previous-public-key-path: ${JWT_PREVIOUS_PUBLIC_KEY_PATH:}
   session:
     refresh-token-ttl: 90d
     reuse-grace-period: 30s
-    cookie-secure: ${COOKIE_SECURE:true}
+    cookie-secure: ${COOKIE_SECURE:false}
   login-protection:
     max-attempts: 5
     block-duration: 1h
@@ -62,7 +77,7 @@ app:
     max-attempts: 10
     block-duration: 1h
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
   admin:
-    email: ${ADMIN_EMAIL:}
-    password: ${ADMIN_PASSWORD:}
+    email: ${ADMIN_EMAIL:admin@starterapp.local}
+    password: ${ADMIN_PASSWORD:Admin12345}

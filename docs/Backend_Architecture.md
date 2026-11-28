@@ -21,7 +21,7 @@
 | Spring Boot | 4.1.x (başlangıç: 4.1.1) | Kurulumda son patch alınır |
 | Java | 25 (LTS) | |
 | Build | Maven (wrapper ile) | |
-| Veritabanı | PostgreSQL 18 | Yerel geliştirmede (dev profili) H2, PostgreSQL uyumluluk modunda (§10.6) |
+| Veritabanı | PostgreSQL 18 | Yerel geliştirmede (profilsiz) H2, PostgreSQL uyumluluk modunda (§10.6) |
 | ORM | Hibernate 7 | Boot ile gelir |
 | Güvenlik | Spring Security + OAuth2 Resource Server | JWT, RS256 |
 | Mapper | MapStruct | Lombok ile birlikte `lombok-mapstruct-binding` gerekir |
@@ -413,9 +413,9 @@ Her satır bir oturumu temsil eder; bir tarayıcı, bir satır. Refresh token he
 
 **Yerel otomatik giriş — `POST /api/auth/dev-login` (sadece geliştirme)**
 - `DevLoginController`, `ADMIN_EMAIL` kullanıcısıyla şifresiz oturum açar. Şifre koda ya da client'a girmez.
-- Sadece `app.dev-login.enabled=true` iken oluşur. Bu ayar yalnızca `application-dev.yml`'dedir; prod'da adres 404 döner. Compose `DEV_LOGIN_ENABLED=false` verir.
-- Dev profilli server ağa açık olabileceği için sadece bu makineden (loopback) gelen istekler kabul edilir, diğerleri 404 alır.
-- **Prod ortamı `dev` profiliyle çalıştırılmaz.**
+- Sadece `app.dev-login.enabled=true` iken oluşur. Profilsiz çalıştırmada varsayılanı `true`'dur; `prod` profili ortam değişkeninden bağımsız olarak kapatır, prod'da adres 404 döner. Compose `DEV_LOGIN_ENABLED=false` verir.
+- Yerel ayarlarla çalışan server ağa açık olabileceği için sadece bu makineden (loopback) gelen istekler kabul edilir, diğerleri 404 alır.
+- **Prod ortamı `prod` profilsiz çalıştırılmaz.**
 
 **Refresh — `POST /api/auth/refresh` (herkese açık; cookie ile çalışır)**
 
@@ -516,7 +516,7 @@ public class CurrentUser {
   - Controller'ın tamamı admin'e özelse işaret sınıfın üstüne konur.
   - Herkes okuyabilip sadece admin değiştirebiliyorsa, işaret yalnızca create, update ve delete metotlarına konur.
   - Yeni bir `/api/system/**` ya da `/api/insights/**` controller'ı yol kuralına ek olarak kendi `@PreAuthorize`'ını da taşır (çift katman).
-- **Herkese açık endpoint'ler** config'te beyaz listededir: `/api/auth/login`, `/api/auth/register`, `/api/auth/dev-login` (sadece geliştirmede var), `/api/auth/refresh`, `/api/auth/logout`, `/actuator/health/**`. Swagger sadece dev profilinde açılır.
+- **Herkese açık endpoint'ler** config'te beyaz listededir: `/api/auth/login`, `/api/auth/register`, `/api/auth/dev-login` (sadece geliştirmede var), `/api/auth/refresh`, `/api/auth/logout`, `/actuator/health/**`. Swagger `prod` profilinde kapalıdır.
 - DB'de endpoint ya da yetki tablosu **yoktur**.
 - **Menü görünürlüğü güvenlik değildir.** Bir menüyü gizlemek arkasındaki endpoint'i korumaz; asıl koruma `@PreAuthorize`'dır.
 
@@ -539,7 +539,7 @@ public class CurrentUser {
 
 - **Rolling update kuralı (Swarm):** Güncelleme sırasında eski ve yeni sürüm birkaç saniye aynı DB'de çalışır. Bu yüzden yeni eklenen kolonlar **nullable ya da default değerli** olmalıdır; yoksa eski sürümün insert'leri hata verir.
 - `spring.jpa.open-in-view=false` olarak ayarlanır. Lazy alanlara controller'da erişilmez.
-- `show-sql` sadece dev profilinde açıktır.
+- `show-sql` `prod` profilinde kapalıdır.
 
 ### 10.2 Şema
 
@@ -575,7 +575,7 @@ public class CurrentUser {
 
 ### 10.6 Yerel geliştirmede H2
 
-- Dev profili, `DB_URL` verilmezse kurulum gerektirmeyen gömülü H2 ile açılır. Veri `server/data/` klasöründe kalıcıdır (git'e girmez). H2 sadece IDE'den çalıştırırken kullanılır; compose'daki server PostgreSQL'e bağlanır (§16).
+- Profilsiz çalıştırma, `DB_URL` verilmezse kurulum gerektirmeyen gömülü H2 ile açılır. Veri `server/data/` klasöründe kalıcıdır (git'e girmez). H2 sadece IDE'den çalıştırırken kullanılır; compose'daki server PostgreSQL'e bağlanır (§16).
 - Prod ve Testcontainers testleri PostgreSQL 18'de kalır. H2 birden çok replica'yı desteklemediği için prod'da kullanılmaz; `DB_URL` prod'da zorunludur ve varsayılanı yoktur.
 - URL'deki `MODE=PostgreSQL` ve `DATABASE_TO_LOWER=TRUE` aynı SQL'in iki veritabanında da çalışmasını sağlar. Uyumluluk tam değildir; SQL yazılırken iki veritabanında ortak olan söz dizimi kullanılır:
 
@@ -730,7 +730,7 @@ Swarm'da bu iş her replica'da ayrı ayrı çalışır. Bu zararsızdır, çünk
 
 - **TraceId:** `TraceIdFilter`, Security filtrelerinden **önce** çalışır. Her istek için 16 karakterlik bir id üretir, bunu MDC'ye ve `X-Trace-Id` response başlığına yazar. Böylece 401 ve 403 cevaplarında da traceId bulunur.
 - `ApiResponse.traceId` değeri MDC'den okunur.
-- **dev profili:** Okunabilir düz metin, konsola. Her satırda thread adından sonra `[traceId]` bulunur (`logging.pattern.correlation`); istek dışındaki satırlarda boş kalır.
+- **Profilsiz (yerel):** Okunabilir düz metin, konsola. Her satırda thread adından sonra `[traceId]` bulunur (`logging.pattern.correlation`); istek dışındaki satırlarda boş kalır.
 - **prod profili:** Boot'un yerleşik JSON (structured) log formatı (`logstash`), stdout'a. Log dosyası **yazılmaz**: birden fazla replica aynı dosyaya yazamaz ve logun nereye gideceği uygulamanın değil, kurulumun işidir.
 - **Logların toplanması uygulamanın dışındadır.** `deploy/compose.yml` Docker'ın `json-file` driver'ını container başına 5 x 10 MB ile sınırlar; loglar `docker compose logs` ile okunur. İsteğe bağlı eklenti `deploy/compose.observability.yml` (Alloy → Loki → Grafana) logları toplar, 30 gün saklar ve `traceId` ile aranabilir yapar. Uygulama hangi sistemin kullanıldığını bilmez; başka bir log sistemine geçmek kod değişikliği gerektirmez. Ayrı bir "logger servisi" yazılmaz.
 - Audit kayıtları ve kullanım istatistikleri (Security_Roadmap §4.2, §4.11) log değildir; DB'de tutulur.
@@ -741,25 +741,26 @@ Swarm'da bu iş her replica'da ayrı ayrı çalışır. Bu zararsızdır, çünk
 
 ## 15. Konfigürasyon
 
-Dosyalar: `application.yml` (ortak), `application-dev.yml`, `application-prod.yml`.
+Dosyalar: `application.yml` (ortak ayarlar ve yerel geliştirme varsayılanları), `application-prod.yml` (bu varsayılanları ezer).
 
 | Environment variable | Açıklama |
 |---|---|
-| `SPRING_PROFILES_ACTIVE` | `dev` ya da `prod`. **Varsayılan profil yoktur**: unutulursa uygulama dev ayarlarıyla (güvensiz cookie, bilinen admin şifresi) açılmaz, eksik değişkenler yüzünden hiç açılmaz |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL bağlantısı (dev profilinde verilmezse H2, §10.6) |
-| `DB_SCHEMA` | **Zorunlu.** Uygulamanın şeması, küçük harf (§10.2) |
+| `SPRING_PROFILES_ACTIVE` | Yerelde verilmez; prod'da **`prod` verilmelidir**. Verilmezse uygulama yerel varsayılanlarla (H2, güvensiz cookie, bilinen admin şifresi, dev-login) açılır; `deploy/compose.yml` bunu kendisi verir |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL bağlantısı (profilsiz çalıştırmada verilmezse H2, §10.6) |
+| `DB_SCHEMA` | Prod'da **zorunlu** (yerelde `starterapp`). Uygulamanın şeması, küçük harf (§10.2) |
 | `JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_KEY_PATH`, `JWT_KEY_ID` | Aktif RSA anahtarı |
 | `JWT_PREVIOUS_PUBLIC_KEY_PATH`, `JWT_PREVIOUS_KEY_ID` | İsteğe bağlı; anahtar değişimi sırasında bir önceki public key |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Sadece ilk hesap (süperadmin) oluşturulurken kullanılır (`V002_InitialAdmin`, `V006`; §11.1) |
 | `CORS_ALLOWED_ORIGINS` | Virgülle ayrılmış origin listesi |
-| `COOKIE_SECURE` | dev: `false`, prod: `true` |
+| `COOKIE_SECURE` | yerel: `false`, prod: `true` |
 | `FORWARD_HEADERS_STRATEGY` | `none` (varsayılan) ya da proxy arkasındaysa `native` |
 | `TZ` | `Europe/Istanbul` |
 
 - Kodda ve repoda secret **bulunmaz**. Repoda değişkenleri listeleyen bir `.env.example` dosyası durur: `server/.env.example` uygulamanın bütün değişkenlerini, `deploy/.env.example` Docker Compose kurulumunun ayarlarını listeler (compose bunlardan server'ın değişkenlerini kurar, §16.1).
-- Lokal geliştirmede değerler `server/.env` dosyasına yazılır (git'e girmez). Bu dosya **sadece dev profilinde** okunur
-  (`spring.config.import: optional:file:.env[.properties]`, `application-dev.yml`); testler ve prod onu kullanmaz.
-  Profil `.env`'den seçilemez; çalıştırma ayarından verilir.
+- Lokal geliştirmede değerler `server/.env` dosyasına yazılır (git'e girmez). Bu dosya çalışma dizininde varsa okunur
+  (`spring.config.import: optional:file:.env[.properties]`, `application.yml`); ortam değişkenleri ondan önceliklidir.
+  Testler veritabanı, JWT anahtarı ve admin bilgisini `@DynamicPropertySource` ile verir, bu yüzden `.env`'dekiler
+  testlere geçmez. Prod container'larında `.env` yoktur (imaja girmez).
 - `spring.main.allow-bean-definition-overriding` kullanılmaz.
 
 ---

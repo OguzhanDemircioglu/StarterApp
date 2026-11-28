@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Dev profilindeki H2 ayarlarıyla (bellekte) açılır: PostgreSQL'den farklı davranan yerlerin H2'de çalıştığını gösterir.
+ * Yerel (profilsiz) çalıştırmanın H2 ayarlarıyla (bellekte) açılır: PostgreSQL'den farklı davranan yerlerin H2'de çalıştığını gösterir.
  * Docker gerektirmez.
  */
 @SpringBootTest

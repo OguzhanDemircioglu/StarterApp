@@ -16,9 +16,9 @@ Yeni bir projeye bu repo kopyalanarak başlanır.
 ## Hızlı başlangıç
 
 1. **Server'ı hazırla:** JWT anahtarlarını üret ve `server/.env` dosyasını oluştur
-   (server/README.md → "İlk kurulum"). Yerel geliştirme için veritabanı kurmak gerekmez: dev profili H2 kullanır.
+   (server/README.md → "İlk kurulum"). Yerel geliştirme için veritabanı kurmak gerekmez: profilsiz çalıştırma H2 kullanır.
 2. **Çalıştır:**
-   - Geliştirirken: server'ı `server/` klasöründe dev profiliyle, client'ı `client/` klasöründe `npm start` ile başlat.
+   - Geliştirirken: server'ı `server/` klasöründe profil vermeden (`./mvnw spring-boot:run`), client'ı `client/` klasöründe `npm start` ile başlat.
      Uygulama `http://localhost:4200` adresinden açılır.
    - Docker ile, repo kökünde:
 

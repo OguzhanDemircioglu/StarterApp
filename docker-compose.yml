@@ -34,7 +34,7 @@ services:
     # ADMIN_EMAIL, ADMIN_PASSWORD...: IDE'den çalıştırmayla aynı dosya. (.env imaja girmez; .dockerignore'da.)
     env_file: ./server/.env
     environment:
-      SPRING_PROFILES_ACTIVE: dev
+      # Profil verilmez (yerel ayarlar); veritabanı ve dev-login aşağıda ezilir.
       # environment, env_file'dan önceliklidir: .env'de DB_URL olsa da container bu PostgreSQL'e bağlanır.
       DB_URL: jdbc:postgresql://postgres:5432/starterapp
       DB_USERNAME: starterapp

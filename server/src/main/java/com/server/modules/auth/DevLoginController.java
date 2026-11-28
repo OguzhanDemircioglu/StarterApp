@@ -17,8 +17,8 @@ import java.net.InetAddress;
 
 /**
  * Yerel geliştirmede login ekranını atlar: ADMIN_EMAIL kullanıcısıyla şifresiz oturum açar.
- * Bean sadece app.dev-login.enabled=true ise oluşur (application-dev.yml); prod'da bu adres 404 döner.
- * Dev profilli bir server ağa açık olabileceği için sadece bu makineden gelen istekler kabul edilir.
+ * Bean sadece app.dev-login.enabled=true ise oluşur (profilsiz çalıştırmada varsayılan); prod profilinde bu adres 404 döner.
+ * Yerel ayarlarla çalışan bir server ağa açık olabileceği için sadece bu makineden gelen istekler kabul edilir.
  */
 @RestController
 @ConditionalOnProperty(name = "app.dev-login.enabled", havingValue = "true")
