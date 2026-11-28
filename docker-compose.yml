@@ -1,11 +1,13 @@
 # StarterApp geliştirme ortamı (repo kökünden çalıştırılır).
-#   docker compose --profile app up -d  → server + client → http://localhost:4200
-#                                         Ayarlar server/.env'den gelir (ADMIN_EMAIL...). .env'de DB_URL yoksa veritabanı
-#                                         h2data volume'ündeki H2'dir (IDE'den çalıştırmanın server/data/'sından ayrıdır).
-#   docker compose --profile db up -d   → sadece yerel PostgreSQL 18 (localhost:5433); .env'de DB_URL buna çevrilirse kullanılır
+#   docker compose --profile app up -d  → postgres + server + client → http://localhost:4200
+#                                         Server her zaman bu compose'daki PostgreSQL'e bağlanır (.env'deki DB_ satırları
+#                                         geçersizdir); diğer ayarlar server/.env'den gelir (ADMIN_EMAIL...).
+#   docker compose --profile db up -d   → sadece PostgreSQL 18 (localhost:5433); IDE'den PostgreSQL ile denemek için
+#                                         .env'de DB_URL=jdbc:postgresql://localhost:5433/starterapp verilir.
+#   IDE'den çalıştırınca (DB_URL yoksa) H2 kullanılır: server/data/.
 services:
   postgres:
-    profiles: ["db"]
+    profiles: ["app", "db"]
     image: postgres:18
     environment:
       POSTGRES_DB: starterapp
@@ -26,11 +28,18 @@ services:
   server:
     profiles: ["app"]
     build: ./server
-    # DB_URL, DB_USERNAME, DB_PASSWORD, DB_SCHEMA, ADMIN_EMAIL, ADMIN_PASSWORD: IDE'den çalıştırmayla aynı dosya.
-    # (.env imaja girmez; .dockerignore'da.)
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # ADMIN_EMAIL, ADMIN_PASSWORD...: IDE'den çalıştırmayla aynı dosya. (.env imaja girmez; .dockerignore'da.)
     env_file: ./server/.env
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # environment, env_file'dan önceliklidir: .env'de DB_URL olsa da container bu PostgreSQL'e bağlanır.
+      DB_URL: jdbc:postgresql://postgres:5432/starterapp
+      DB_USERNAME: starterapp
+      DB_PASSWORD: starterapp
+      DB_SCHEMA: starterapp
       DEV_LOGIN_ENABLED: "false"
       JWT_PRIVATE_KEY_PATH: /app/keys/private.pem
       JWT_PUBLIC_KEY_PATH: /app/keys/public.pem
@@ -39,7 +48,6 @@ services:
       FORWARD_HEADERS_STRATEGY: native
     volumes:
       - ./server/keys:/app/keys:ro
-      - h2data:/app/data
     ports:
       # Swagger ve doğrudan API denemeleri için; tarayıcı uygulaması API'ye client üzerinden ulaşır.
       - "8080:8080"
@@ -55,4 +63,3 @@ services:
 
 volumes:
   pgdata:
-  h2data:

@@ -10,7 +10,7 @@ Yeni bir projeye bu repo kopyalanarak başlanır.
 | [docs/Backend_Architecture.md](docs/Backend_Architecture.md) | Backend'in bağlayıcı kuralları ve tasarım kararları |
 | [docs/Frontend_Architecture.md](docs/Frontend_Architecture.md) | Frontend'in bağlayıcı kuralları ve tasarım kararları |
 | [docs/Security_Roadmap.md](docs/Security_Roadmap.md) | Taslak: süperadmin rolü, audit, 2FA ve güvenlik sertleştirme yol haritası (henüz uygulanmadı) |
-| [docker-compose.yml](docker-compose.yml) | Geliştirme ortamı: server ve client (varsayılan veritabanı H2; `server/.env`'de `DB_URL` verilirse oraya bağlanır); isteğe bağlı yerel PostgreSQL 18 |
+| [docker-compose.yml](docker-compose.yml) | Geliştirme ortamı: PostgreSQL 18 + server + client (Docker'da veritabanı her zaman PostgreSQL; IDE'den çalıştırınca H2) |
 | [deploy/](deploy/README.md) | Prod kurulumu: tek sunucu, Docker Compose (PostgreSQL + server + client); isteğe bağlı log toplama (Loki + Grafana) |
 
 ## Hızlı başlangıç
@@ -23,13 +23,13 @@ Yeni bir projeye bu repo kopyalanarak başlanır.
    - Docker ile, repo kökünde:
 
      ```bash
-     docker compose --profile app up -d   # server + client → http://localhost:4200
-     docker compose --profile db up -d    # isteğe bağlı: sadece yerel PostgreSQL 18 (localhost:5433)
+     docker compose --profile app up -d   # PostgreSQL + server + client → http://localhost:4200
+     docker compose --profile db up -d    # isteğe bağlı: sadece PostgreSQL 18 (localhost:5433)
      ```
 
-     `--profile app` için `server/.env` ve `server/keys/` hazır olmalıdır. Server, admin bilgilerini ve varsa `DB_URL`'i
-     `server/.env`'den alır. `DB_URL` yoksa H2'yi `h2data` volume'ünde tutar; bu veri IDE'den çalıştırmanın
-     `server/data/` klasöründen ayrıdır.
+     `--profile app` için `server/.env` ve `server/keys/` hazır olmalıdır. Server, admin bilgilerini `server/.env`'den
+     alır; veritabanı her zaman compose'daki PostgreSQL'dir (`pgdata` volume'ü), `.env`'deki `DB_` satırları burada
+     geçersizdir. IDE'den çalıştırmanın H2 verisi (`server/data/`) bundan ayrıdır.
 3. **Sunucuya kur:** [deploy/README.md](deploy/README.md).
 
 ## Gereksinimler

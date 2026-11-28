@@ -47,12 +47,12 @@ ADMIN_PASSWORD=...
 - `DB_SCHEMA` küçük harf olmalıdır. Uygulamanın bütün tabloları bu şemada durur; şema yoksa ilk açılışta oluşturulur.
   Başka projelerle paylaşılan bir veritabanında diğer şemalara (ör. `public`) dokunulmaz. Dev profilinde varsayılanı
   `starterapp`'tir; prod'da **zorunludur**.
-- Aynı `.env`'yi `docker compose --profile app` da kullanır (server container'ına `env_file` ile verilir). `DB_URL`
-  verilmişse IDE'den ve Docker'dan çalıştırınca aynı veritabanına bağlanılır; verilmemişse Docker'daki H2 `h2data`
-  volume'ünde, IDE'deki `server/data/` klasöründe durur ve bu iki veri birbirinden ayrıdır.
-- Docker ile yerel bir PostgreSQL için repo kökünde `docker compose --profile db up -d` → PostgreSQL 18, `localhost:5433`
-  (`DB_URL=jdbc:postgresql://localhost:5433/starterapp`, kullanıcı/şifre `starterapp`). Bu adres sadece IDE'den
-  çalıştırırken geçerlidir; compose'daki server container'ı için `jdbc:postgresql://host.docker.internal:5433/starterapp` yazılır.
+- Aynı `.env`'yi `docker compose --profile app` da kullanır (server container'ına `env_file` ile verilir), ama
+  veritabanı ayarlarını değil: Docker'daki server her zaman compose'daki PostgreSQL 18'e bağlanır (`pgdata` volume'ü).
+  IDE'den çalıştırınca H2 (`server/data/`), Docker'da PostgreSQL kullanılır; bu iki veri birbirinden ayrıdır.
+- IDE'den PostgreSQL ile denemek için repo kökünde `docker compose --profile db up -d` → PostgreSQL 18, `localhost:5433`
+  (`DB_URL=jdbc:postgresql://localhost:5433/starterapp`, kullanıcı/şifre `starterapp`). Bu, `--profile app`'in
+  kullandığı veritabanının aynısıdır.
 
 Tablolar ilk açılışta Hibernate tarafından (`ddl-auto=update`), başlangıç verileri migration class'larıyla oluşturulur.
 `ADMIN_EMAIL`/`ADMIN_PASSWORD` verilmezse dev profilinde `admin@starterapp.local` / `Admin12345` kullanılır.
@@ -101,7 +101,7 @@ Server ve client'ı birlikte çalıştıran [docker-compose.yml](../docker-compo
 docker compose --profile app up -d
 ```
 
-Admin bilgileri ve varsa `DB_URL` `server/.env`'den okunur (bkz. "İlk kurulum").
+PostgreSQL 18 de birlikte açılır ve server ona bağlanır. Admin bilgileri `server/.env`'den okunur (bkz. "İlk kurulum").
 
 Sadece server imajı için (`server/` klasöründe): `docker build -t starterapp-server .`
 

@@ -575,7 +575,7 @@ public class CurrentUser {
 
 ### 10.6 Yerel geliştirmede H2
 
-- Dev profili, `DB_URL` verilmezse kurulum gerektirmeyen gömülü H2 ile açılır. Veri `server/data/` klasöründe kalıcıdır (git'e girmez). Compose'daki server bunu `h2data` volume'ünde tutar; IDE'den çalıştırmayla aynı dosyayı paylaşmaz.
+- Dev profili, `DB_URL` verilmezse kurulum gerektirmeyen gömülü H2 ile açılır. Veri `server/data/` klasöründe kalıcıdır (git'e girmez). H2 sadece IDE'den çalıştırırken kullanılır; compose'daki server PostgreSQL'e bağlanır (§16).
 - Prod ve Testcontainers testleri PostgreSQL 18'de kalır. H2 birden çok replica'yı desteklemediği için prod'da kullanılmaz; `DB_URL` prod'da zorunludur ve varsayılanı yoktur.
 - URL'deki `MODE=PostgreSQL` ve `DATABASE_TO_LOWER=TRUE` aynı SQL'in iki veritabanında da çalışmasını sağlar. Uyumluluk tam değildir; SQL yazılırken iki veritabanında ortak olan söz dizimi kullanılır:
 
@@ -772,7 +772,7 @@ Dosyalar: `application.yml` (ortak), `application-dev.yml`, `application-prod.ym
   - Container belleğine uyum için `-XX:MaxRAMPercentage=75` verilir.
 - **Healthcheck:** Docker container'a belirli aralıklarla "hazır mısın?" diye sorar. Bunun için `/actuator/health/readiness` kullanılır. Bu endpoint, Hibernate şemayı oluşturup bütün migration'lar bittikten **sonra** "hazırım" der. Swarm rolling update'te yeni sürüm "hazırım" demeden eski sürümü kapatmaz ve yeni sürüme trafik göndermez; böylece güncelleme sırasında kullanıcılar hata görmez. Actuator'da sadece `health` dışarı açılır ve health probe'ları açık olur.
 - **Graceful shutdown:** Boot'ta varsayılan olarak açıktır. `spring.lifecycle.timeout-per-shutdown-phase=30s` ayarlanır; Swarm'daki `stop_grace_period` bundan uzun olmalıdır.
-- **Geliştirme ortamı:** Repo kökündeki `docker-compose.yml`'de `app` profili server'ı ve client'ı çalıştırır. Server, admin bilgilerini ve varsa `DB_URL`'i IDE'den çalıştırmayla aynı `server/.env` dosyasından (`env_file`) alır; `DB_URL` yoksa H2'yi `h2data` volume'ünde tutar (§10.6). İsteğe bağlı yerel PostgreSQL 18 `db` profilindedir; PostgreSQL 18'de volume `/var/lib/postgresql` yoluna bağlanır.
+- **Geliştirme ortamı:** Repo kökündeki `docker-compose.yml`'de `app` profili server'ı ve client'ı çalıştırır. `app` profili PostgreSQL 18'i de açar; server ona bağlanır (`DB_` değişkenleri compose'da verilir ve `.env`'dekileri ezer). Admin bilgileri IDE'den çalıştırmayla aynı `server/.env` dosyasından (`env_file`) gelir. `db` profili sadece PostgreSQL'i açar (`localhost:5433`), IDE'den PostgreSQL ile denemek içindir. PostgreSQL 18'de volume `/var/lib/postgresql` yoluna bağlanır.
 
 ### 16.1 Prod kurulumu (`deploy/`)
 
