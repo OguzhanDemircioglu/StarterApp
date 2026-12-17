@@ -1,6 +1,6 @@
 # Auth Context ve Güvenlik Sertleştirme Tasarımı — Mezunkart
 
-> **Durum:** Taslak v3 — 2026-12-17. Geliştirmeye 2026-12-18'de mezunkart projesinde başlanacak.
+> **Durum:** Taslak v4 — 2026-12-18. Geliştirmeye 2026-12-18'de mezunkart projesinde başlanacak.
 > Bu doküman iki şeyi anlatır:
 > 1. StarterApp'in kimlik doğrulama altyapısının (Backend_Architecture.md §8–9) **üzerine** kurulacak kullanıcı bağlamı (AuthContext).
 > 2. Mevcut yapıda tespit edilen **bütün** açık ve zayıflıkların çözümü.
@@ -114,6 +114,18 @@ Portal modülleri henüz yazılmadığı için **yapıyı değiştirmenin en ucu
 | S33 | **D** | **401 cevabı sebebi ayırt etmiyor.** Entry point her durumda genel `unauthorized` döner; istemci "süre doldu" ile "oturum iptal edildi"yi ayıramaz, iptalde de gereksiz bir refresh denemesi yapar | `RestAuthenticationEntryPoint` | §6.2 |
 | S34 | **D** | **Kişisel veri saklama süresi tanımsız.** `user_sessions` IP ve user-agent tutuyor (KVKK); aktif oturumda 90 gün+ saklanıyor, aydınlatma metninde yer alması gerekiyor | `UserSession` | §15.2 |
 
+### 3.6 Önleyici kurallar (ilgili kod henüz yok)
+
+Bu maddeler mevcut bir açık değil, mezunkart modülleri yazılırken **baştan** uyulacak kurallardır. Başka projelerde görülmüş
+hatalardan çıkarıldılar; önem derecesi kural ihlal edilirse oluşacak açığın derecesidir.
+
+| # | Önem | Risk | Kural |
+|---|---|---|---|
+| S35 | **K** | **Sıralama ve sayfalamadan SQL injection ve veri dökümü.** İstemcinin gönderdiği sıralama alanı ya da yönü SQL'e metin olarak eklenirse injection olur; sayfa boyutu sınırsızsa tek istekte tüm tablo çekilir | §7 kural 7 |
+| S36 | **K** | **Loglarda şifre, token ve kişisel veri.** İstek/cevap gövdelerinin olduğu gibi loglanması login şifrelerini, token'ları ve kişisel veriyi log sistemine taşır | §15.3 |
+| S37 | **Y** | **Rate limit'in kendisinin hizmet dışı bırakma aracına dönüşmesi.** Endpoint başına herkes için ortak sayaç ya da kurum başına sayaç, tek bir kişinin (giriş yapmamış biri dahil) bir ucu herkese kapatmasına izin verir; temizlenmeyen sayaç haritaları belleği tüketir | §10.8 |
+| S38 | **Y** | **Sessizce devre dışı kalan güvenlik ayarları ve bellek taşması.** Bean ezmeye izin verilirse aynı adlı güvenlik bean'leri birbirini ezer ve kurallar uyarısız devreden çıkar; bütün istek/cevap gövdelerinin belleğe kopyalanması büyük dosyalarda bellek taşmasına yol açar | §11.5 |
+
 ---
 
 ## 4. PSC'den (WebBackend) alınan dersler
@@ -151,6 +163,10 @@ PSC zengin kullanıcı bilgisini `HttpSession`'da tutuyor. Fikir doğru; şu hat
 | K16 | Kullanıcının kendi verisi `/me` uçlarından, kapsamla sorgulanır; kimlik id'si istemciden alınmaz | IDOR |
 | K17 | Değişiklikte **commit sonrası** evict + kısa TTL emniyet kemeri | S2 |
 | K18 | Güvenlik olayları kalıcı tabloya yazılır | S28 |
+| K19 | Sıralama alanları izin listesinden seçilir; sayfa boyutunun üst sınırı vardır; SQL'e istemci metni eklenmez | S35 |
+| K20 | İstek/cevap gövdesi varsayılan olarak loglanmaz; loglanan her şey maskelenir; loglama istek thread'ini bekletmez | S36 |
+| K21 | Genel rate limit kişi bazlıdır (kullanıcı ya da IP); herkes için ortak sayaç yoktur; sayaç haritaları boyut ve süre sınırlıdır | S37 |
+| K22 | Bean ezme kapalı; her yüzeyde tek, adı benzersiz güvenlik zinciri; gövdeler belleğe kopyalanmaz, dosyalar akış olarak işlenir | S38 |
 
 ---
 
@@ -288,6 +304,15 @@ public class CurrentUser {
    Bir ArchUnit testi `modules/**/dto` altındaki request record'larında bu adları yakalar.
 5. **Servis katmanı `ctx` parametresi alır**, `CurrentUser`'ı kendisi çağırmaz.
 6. **İnce yetkiler:** `@PreAuthorize("@perm.can('CARD_ISSUE')")`; yol kuralları ve `RoleHierarchy` aynen kalır.
+7. **Sıralama ve sayfalama (S35):**
+   - Sıralanabilir alanlar her uç için bir izin listesinde tanımlanır (API alan adı → entity alanı). Listede olmayan alan ya da
+     `asc`/`desc` dışında bir yön **400** döner; sessizce yok sayılmaz.
+   - `spring.data.web.pageable.max-page-size: 100` (öneri). "Hepsini getir" anlamına gelen değer (`-1`, `0`) kabul edilmez;
+     tam döküm gereken yerde ayrı, yetkili bir dışa aktarma ucu yazılır.
+   - Sorgular JPA/Criteria ya da parametreli native sorgu ile kurulur. İstemciden gelen hiçbir metin SQL'e birleştirilmez:
+     kolon adı, yön, tablo adı ve `SET` alanları dahil.
+8. **Toplu güncellemede alan listesi (S35):** "Gönderilen alanları güncelle" tipi uçlarda alan adları istemci JSON'unun
+   anahtarlarından değil, DTO'nun sabit alanlarından gelir.
 
 ---
 
@@ -425,6 +450,23 @@ public class CurrentUser {
 - Yaygın/sızmış şifre listesine karşı kontrol (yerel liste, ağ çağrısı yok). E-posta ve ad soyadı içeren şifre reddedilir.
 - Mevcut kullanıcılar bir sonraki şifre değişikliğinde yeni kurala tabi olur.
 
+### 10.8 Genel istek sınırı (S37)
+
+Kimlik doğrulama denemeleri (§10.3) dışında tüm API için ayrı bir genel sınır uygulanır:
+
+| Katman | Anahtar | Ne zaman | Sınır (öneri) |
+|---|---|---|---|
+| Anonim | İstemci IP'si (§10.2) | Kimlik doğrulamadan **önce** | 120 / dk |
+| Kullanıcı | `userId` (bağlamdan) | Kimlik doğrulamadan sonra | 300 / dk |
+| Pahalı uç | `userId` + uç | `@RateLimited("export")` gibi işaretli uçlarda | Uca göre |
+
+- **Herkes için ortak sayaç yoktur:** "bu uca dakikada en fazla N istek" ya da "bu kuruma dakikada en fazla N istek" gibi
+  sınırlar konmaz. Tek bir kişi böyle bir sınırı doldurup ucu herkese kapatabilir.
+- Sayaçlar Caffeine'de, **boyut sınırlı** (`maximumSize`) ve **süreli** (`expireAfterAccess`) tutulur; sahte IP'lerle bellek
+  doldurulamaz.
+- 429 cevabı sadece `Retry-After` içerir; eşik değerleri ve sayaç anahtarı istemciye **verilmez**.
+- Replika artarsa sayaçlar Redis'e taşınır (§17).
+
 ---
 
 ## 11. Altyapı ve tarayıcı güvenliği
@@ -459,6 +501,18 @@ public class CurrentUser {
 
 - Swagger `requestMatchers(...).permitAll()` satırı sadece dev profilinde eklenir; prod'da bu yollar `denyAll`.
 - Dev-login: §10.2.
+
+### 11.5 Uygulama ayarları (S38)
+
+- `spring.main.allow-bean-definition-overriding` **açılmaz** (Spring Boot varsayılanı kapalıdır). Aynı adlı iki bean
+  uygulamanın açılmasını engeller; güvenlik kuralı sessizce devreden çıkmaz.
+- Her yüzeyde tek `SecurityFilterChain`; bean adları benzersiz. Bir test, beklenen zincir sayısını ve her zincirin hangi
+  yolları kapsadığını doğrular.
+- Güvenlik filtreleri `@Component` olarak tanımlanmaz (Spring Boot onları otomatik olarak bütün yollara ikinci kez ekler);
+  zincire `addFilterBefore/After` ile eklenir ya da `FilterRegistrationBean.setEnabled(false)` ile otomatik kayıt kapatılır.
+- İstek/cevap gövdesini belleğe kopyalayan sarmalayıcılar (`ContentCaching*Wrapper`) global olarak kullanılmaz. Dosya yükleme
+  ve indirme akış (stream) olarak işlenir; `spring.servlet.multipart.max-file-size` ve `max-request-size` iş ihtiyacına göre
+  dar tutulur.
 
 ---
 
@@ -525,6 +579,17 @@ Factory kullanıcıyı DB'den doğrular. Güvenlik kaybı yoktur.
   **180 gün** (öneri; hukuk ile netleşecek). `AuthCleanupJob` bu süreye göre siler.
 - Aydınlatma metnine eklenir.
 
+### 15.3 Log içeriği (S36)
+
+- İstek ve cevap gövdeleri **varsayılan olarak loglanmaz.** İstek logu sadece yöntem, yol (sorgu parametreleri olmadan),
+  durum kodu, süre, `trace_id` ve `userId` içerir.
+- Gövde loglamak gereken bir uç varsa izin listesine eklenir ve alanlar maskelenir: `password`, `currentPassword`,
+  `newPassword`, `token`, `accessToken`, `refreshToken`, `otp`, `Authorization` ve `Cookie` başlıkları ile TC kimlik no,
+  telefon ve e-posta gibi kişisel veriler. Maskeleme tek bir yardımcıda yapılır ve test edilir.
+- Token'lar hiçbir log satırına yazılmaz; hata loglarında bile en fazla token'ın SHA-256 hash'inin ilk 8 karakteri yazılır.
+- Dış log sistemine gönderim **asenkron** ve sınırlı bir kuyruk üzerinden yapılır; kuyruk dolarsa log atılır, istek beklemez.
+  Log istemcisi uygulama açılışında **bir kez** kurulur, istek başına kurulmaz.
+
 ---
 
 ## 16. Uygulama sırası (2026-12-18'den itibaren)
@@ -542,6 +607,8 @@ Factory kullanıcıyı DB'den doğrular. Güvenlik kaybı yoktur.
 4. S1, S5, S6: mutlak ömür, şifre değişikliğinde token yenileme, oturum sınırı.
 5. S3, S7, S8, S9: `aud`, ayrı anahtar çiftleri, `typ`, e-postasız token, rastgele `sid`.
 6. S17–S21: başlıklar, CSP (report-only ile başla), TLS zorunluluğu, anahtar izinleri.
+7. S36, S37, S38: log maskeleme ve asenkron gönderim, genel istek sınırı, bean ezme kapalı ve zincir testi.
+   (Bunlar altyapı; modüller yazılmaya başlamadan önce yerinde olmalı.)
 
 **C. Faz 2: AuthContext**
 1. `AuthContext`, `AuthContextCache`, `CaffeineAuthContextCache`, `AuthContextFactory`.
@@ -553,7 +620,7 @@ Factory kullanıcıyı DB'den doğrular. Güvenlik kaybı yoktur.
 **D. Faz 3: Frontend, gözlemlenebilirlik, endpoint'ler**
 1. BroadcastChannel + Web Locks; `auth_session_revoked` davranışı (S25, S27).
 2. `security_events` ve saklama süreleri (S28, S34); `last_used_at` düzeltmesi (S32); Swagger yolları (S22).
-3. Endpoint'lerin §7 kurallarına geçirilmesi; ArchUnit testi.
+3. Endpoint'lerin §7 kurallarına geçirilmesi (sıralama izin listesi ve sayfa sınırı dahil, S35); ArchUnit testi.
 4. Backend_Architecture.md §8.5 (bilinen sınır kalkıyor), §8.6, §8.7, §13 ve deploy/README.md'nin güncellenmesi.
 
 **E. Faz 4: İkinci faktör ve şifre politikası** (S15, S16) — ayrı iş paketi, Faz 3'ün hemen ardından.
@@ -602,6 +669,15 @@ Factory kullanıcıyı DB'den doğrular. Güvenlik kaybı yoktur.
 | Request DTO'sunda `userId` alanı | ArchUnit testi kırılır | K16 |
 | Yeniden başlatma sonrası istek | Bağlam DB'den kurulur, oturum devam eder | K3 |
 | Rollback olan transaction içinde evict | Önbellek değişmez | K17 |
+| Listede olmayan sıralama alanı ya da `asc`/`desc` dışı yön | 400; sorgu çalışmaz | S35 |
+| `size=-1`, `size=0` ya da `size=100000` | 400 ya da üst sınıra çekilir; tüm tablo dönmez | S35 |
+| Login ve şifre değiştirme sonrası log ve dış log sistemi | Şifre, token ve cookie hiçbir kayıtta yok | S36 |
+| Dış log sistemi kapalıyken istek | Gecikme yok, istek başarılı, thread sayısı artmıyor | S36 |
+| Tek kullanıcı ya da giriş yapmamış biri bir ucu sınır üstü çağırır | Sadece o kişi 429 alır; diğer kullanıcılar etkilenmez | S37 |
+| Her istekte farklı sahte IP ile 1 milyon istek | Sayaç haritası boyut sınırını aşmaz | S37 |
+| 429 cevabı | Eşik ve sayaç anahtarı içermez | S37 |
+| Aynı adlı ikinci bir güvenlik bean'i eklenir | Uygulama açılmaz | S38 |
+| Büyük dosya indirme/yükleme | Heap kullanımı dosya boyutuyla artmaz | S38 |
 
 ---
 
@@ -617,6 +693,8 @@ Bu doküman hazırlanırken kütüphane dokümanlarına erişilemedi; Spring Boo
 - `BCryptPasswordEncoder.matches`'in 72 byte üstü girdide davranışı.
 - Caffeine sürümü Spring Boot bağımlılık yönetiminde var mı?
 - Hedef tarayıcılarda `BroadcastChannel` ve Web Locks desteği (yoksa `storage` event'ine geri düşülür).
+- `spring.data.web.pageable.max-page-size` özelliğinin adı ve davranışı (sınırı aşan değeri reddediyor mu, sınıra mı çekiyor?).
+- `allow-bean-definition-overriding`'in Spring Boot 4.1.1'de varsayılan olarak kapalı olduğu.
 - NG-ZORRO'nun CSP altında `style-src 'unsafe-inline'` olmadan çalışıp çalışmadığı.
 
 ---
